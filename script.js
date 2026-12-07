@@ -158,6 +158,7 @@ const keywordsChips = document.getElementById("keywordsChips");
 const yearChip = document.getElementById("yearChip");
 const directorChip = document.getElementById("directorChip");
 const statusLine = document.getElementById("statusLine");
+const attemptMeter = document.getElementById("attemptMeter");
 
 const posterWrap = document.getElementById("posterWrap");
 const posterImg = document.getElementById("posterImg");
@@ -346,15 +347,12 @@ function renderHints() {
   if (yearRevealed && current.year) chip(yearChip, current.year);
   if (directorRevealed && current.director) chip(directorChip, current.director);
 
+  if (attemptMeter) attemptMeter.hidden = isGameOver;
   if (isGameOver) return;
 
-  if (!yearRevealed && !directorRevealed) {
-    statusLine.textContent = `Tentativas restantes antes do ano: ${triesLeft}.`;
-  } else if (yearRevealed && !directorRevealed) {
-    statusLine.textContent = `Ano revelado. Próximo erro revela o DIRETOR.`;
-  } else if (directorRevealed) {
-    statusLine.textContent = `Diretor revelado. Esta é a ÚLTIMA chance.`;
-  }
+  const remaining = directorRevealed ? 1 : yearRevealed ? 2 : triesLeft + 2;
+  if (attemptMeter) Array.from(attemptMeter.children).forEach((dot, i) => dot.classList.toggle("used", i >= remaining));
+  statusLine.textContent = remaining === 1 ? "Última tentativa" : remaining + " tentativas";
 }
 
 function setStatusPulse(type) {
@@ -485,6 +483,7 @@ function startNewGame() {
 
 function winGame() {
   isGameOver = true;
+  if (attemptMeter) attemptMeter.hidden = true;
   updateConfirmState();
   burstConfetti();
   showPoster();
@@ -493,6 +492,7 @@ function winGame() {
 
 function loseGame() {
   isGameOver = true;
+  if (attemptMeter) attemptMeter.hidden = true;
   updateConfirmState();
   showPoster();
   openModal("😕 Que pena…", "Você perdeu.");
@@ -535,7 +535,7 @@ function confirmGuess() {
   const normalizedSelection = normalizeStr(selectedTitle || "");
   const exists = DB.some(m => normalizeStr(m.title) === normalizedSelection);
   if (!exists) {
-    openModal("Selecione da lista", "Digite e escolha um filme sugerido (não pode confirmar texto livre).");
+    openModal("Selecione um filme", "Escolha um título da lista.");
     return;
   }
 
@@ -660,7 +660,7 @@ window.CinemaBattle = {
     isGameOver = status !== "playing";
     hidePoster(); closeModal(); resetInput(); renderHints();
     if (isGameOver) {
-      statusLine.textContent = status === "won" ? "✅ Você acertou: " + film.title : "❌ O filme era: " + film.title;
+      statusLine.textContent = "Filme: " + film.title;
       showPoster();
       if (announce && status === "won") { burstConfetti(); openModal("🎉 Parabéns!", "Você acertou e ganhou " + (5 - errors) + " ponto(s)!"); }
       if (announce && status === "lost") openModal("Fim da rodada", "O filme era: " + film.title);
