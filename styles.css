@@ -196,8 +196,11 @@ button:focus-visible, input:focus-visible, .csvChip:focus-within {
   .hintRow { grid-template-columns: minmax(0, 1fr); gap: 7px; padding: 12px 0; }
   .hintLabel { padding: 0; }
   .synopsisBox { padding: 14px; }
-  .combo { grid-template-columns: minmax(0, 1fr); grid-template-areas: "input" "suggestions" "confirm"; }
-  .combo:has(.suggestions[style*="display: none"]) { grid-template-areas: "input" "confirm"; }
-  #btnConfirm { width: 100%; }
+  .guessArea { display: block; width: 100%; min-width: 0; }
+  .guessArea .help { margin-top: 12px; }
+  .combo { display: flex; flex-direction: column; align-items: stretch; width: 100%; min-width: 0; gap: 10px; }
+  #guessInput { order: 0; width: 100%; min-width: 0; flex: 0 0 auto; }
+  #suggestions { order: 1; position: static; width: 100%; min-width: 0; max-width: 100%; flex: 0 0 auto; max-height: min(300px, 38vh); overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+  #btnConfirm { order: 2; width: 100%; min-width: 0; flex: 0 0 auto; overflow-wrap: normal; word-break: normal; }
 }
 @media (prefers-reduced-motion: reduce) { .btn, .pulseGood, .pulseBad { transition: none; animation: none; } }
