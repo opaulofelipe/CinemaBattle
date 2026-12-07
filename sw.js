@@ -1,7 +1,7 @@
 /* sw.js - Service Worker (GitHub Pages friendly) */
 "use strict";
 
-const VERSION = "cinemabattle-turns-v1";
+const VERSION = "cinemabattle-turns-v2";
 const STATIC_CACHE = `static-${VERSION}`;
 const RUNTIME_CACHE = `runtime-${VERSION}`;
 
@@ -12,7 +12,7 @@ const STATIC_ASSETS = [
   "./script.js?v=online2",
   "./online.js?v=online2",
   "./firebase-config.js",
-  "./styles.css?v=studio4",
+  "./styles.css?v=studio5",
   "./manifest.json",
   "./manifest.json?v=studio2",
   "./icon.png",
