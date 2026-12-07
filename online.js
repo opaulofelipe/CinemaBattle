@@ -3,6 +3,7 @@ import { firebaseConfig } from "./firebase-config.js";
 const game = window.CinemaBattle;
 const $ = id => document.getElementById(id);
 const ui = Object.fromEntries(["Setup","Name","Code","Create","Join","Room","RoomCode","Copy","Leave","Round","Players","Next","Message","Connection"].map(k => [k,$("online"+k)]));
+const options=$("onlineOptions"), roomTools=$("roomTools"), onlineHeading=document.querySelector(".onlineHeading");
 const STORAGE = "cinemabattle-online-room-v1";
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -34,8 +35,8 @@ function roundState(r) {
 const turnNotice=document.createElement("div");
 turnNotice.className="statusLine";turnNotice.id="onlineTurnNotice";
 turnNotice.setAttribute("role","status");turnNotice.setAttribute("aria-live","polite");
-turnNotice.style.margin="0 0 12px";turnNotice.hidden=true;
-$("gameGuess").querySelector(".guessArea").before(turnNotice);
+turnNotice.hidden=true;
+$("gameHints").querySelector(".hints").before(turnNotice);
 const displayGuess=g=>game.titleFor?.(g)||g;
 function ref(code=roomCode) { return api.doc(db,"cinemaRooms",code); }
 function showError(error) {
@@ -70,8 +71,8 @@ function syncControls() {
   ui.Join.disabled=busy||!configured;
   ui.Leave.disabled=busy;
   ui.Copy.disabled=!roomCode;
-  ui.Next.hidden=!(room && room.host===uid);
   const state=room&&room.round?roundState(room):null;
+  ui.Next.hidden=!(room && room.host===uid)||Boolean(state&&!state.finished);
   ui.Next.disabled=busy||!live||!room||Object.keys(room.players).length<2||Boolean(state&&!state.finished);
   if(roomCode) game.lock(busy||!live||!navigator.onLine||!state||state.finished||state.turn!==uid);
   ui.Connection.textContent=roomCode ? (live&&navigator.onLine?"Conectado":"Reconectando…") : "Modo individual";
@@ -86,12 +87,14 @@ function clearRoom(text) {
   if(unsubscribe) unsubscribe();
   unsubscribe=null; roomCode=""; room=null; live=false; lastView="";
   store(""); ui.Setup.hidden=false; ui.Room.hidden=true;
-  turnNotice.hidden=true; turnNotice.textContent=""; game.exit(); message(text||"Modo individual disponível."); syncControls();
+  options.hidden=false; options.open=false; onlineHeading.hidden=true; roomTools.open=true;
+  turnNotice.hidden=true; turnNotice.textContent=""; game.exit(); message(text||""); syncControls();
 }
 function attach(code) {
   if(unsubscribe) unsubscribe();
   roomCode=code; room=null; lastView=""; live=false; store(code);
   ui.Code.value=code; ui.Setup.hidden=true; ui.Room.hidden=false;
+  options.hidden=true; onlineHeading.hidden=false; roomTools.open=true;
   ui.RoomCode.textContent="Sala "+code;
   game.enter(submitGuess); message("Conectando à sala…"); syncControls();
   unsubscribe=api.onSnapshot(ref(code),{includeMetadataChanges:true},snap=>{
@@ -100,43 +103,45 @@ function attach(code) {
     if(!snap.exists()) { if(live) clearRoom("A sala foi encerrada ou não existe mais."); else syncControls(); return; }
     const r=snap.data();
     if(!r.players[uid]) { if(live) clearRoom("Você não pertence mais à sala."); return; }
-    room=r; renderRoom(); syncControls();
+    const firstRound=r.round>0&&(!room||!room.round);
+    room=r; if(firstRound) roomTools.open=false; renderRoom(); syncControls();
   },err=>{live=false;syncControls();showError(err)});
 }
 function renderRoom() {
   const r=room, state=roundState(r);
   const players=state.order.map(id=>[id,r.players[id]]);
-  ui.Round.textContent=r.round ? "Rodada "+r.round+" · "+Math.min(state.errors,5)+"/5 erros coletivos" : "Lobby · "+players.length+"/6 jogadores";
+  ui.Round.textContent=r.round ? "Rodada "+r.round : players.length+"/6 jogadores";
   ui.Players.replaceChildren();
   for(const [id,p] of players) {
     const row=document.createElement("div");row.className="onlinePlayer";
-    if(r.round&&id===state.turn) { row.style.outline="2px solid var(--ink)";row.style.background="var(--lime)"; }
-    const name=document.createElement("span");name.textContent=p.name+(id===uid?" (você)":"")+(id===r.host?" · anfitrião":"");
+    if(r.round&&id===state.turn) row.classList.add("isTurn");
+    const name=document.createElement("span");name.textContent=p.name+(id===uid?" (você)":"");if(id===r.host) name.title="Anfitrião";
     const info=document.createElement("small");
     const current=progress(p,r.round);
-    const label=!r.round?"Pronto":state.winner?.id===id?"Acertou":state.finished?"Rodada encerrada":state.turn===id?"Sua vez":"Aguardando";
-    info.textContent=label+" · "+p.score+" pts";
+    info.className="playerScore";info.textContent=p.score+" pts";
     row.append(name,info);
     if(r.round&&current.guess) {
       const detail=document.createElement("small");
-      detail.style.gridColumn="1 / -1";detail.style.textAlign="left";
-      detail.textContent="Último chute: "+displayGuess(current.guess)+(current.status==="won"?" ✓":" ✗")+" · "+current.errors+" erro(s)";
+      detail.className="playerGuess";
+      detail.textContent=(current.status==="won"?"✓ ":"✗ ")+displayGuess(current.guess);
+      detail.setAttribute("aria-label","Último chute: "+displayGuess(current.guess)+(current.status==="won"?", acertou":", errou"));
       row.append(detail);
     }
     ui.Players.append(row);
   }
   ui.Next.textContent=r.round?"Próximo filme":"Iniciar partida";
-  if(!r.round) { turnNotice.hidden=true; game.lobby(); message("Compartilhe o convite. O anfitrião inicia com 2 a 6 jogadores.");return; }
+  if(!r.round) { turnNotice.hidden=true; game.lobby(); message(players.length<2?"Aguardando jogadores…":r.host===uid?"":"Aguardando início…");return; }
   const status=state.finished?(state.winner?.id===uid?"won":"lost"):"playing";
   const key=[r.round,state.total,status].join(":");
   if(key!==lastView) {
     lastView=key;game.render(r.film,state.errors,status,false);
   }
   const turnName=state.turn?r.players[state.turn].name:"";
-  const main=!live?"Aguardando conexão com o servidor…":state.finished?(state.winner?state.winner.name+" acertou! O filme era "+r.film.title+".":"As cinco tentativas acabaram. O filme era "+r.film.title+"."):!state.turn?"Aguardando outro jogador; a partida precisa de pelo menos dois.":state.turn===uid?"Sua vez! Escolha um filme e confirme seu chute.":"Vez de "+turnName+". Aguarde seu turno.";
-  const last=state.last?" Último chute: "+state.last.name+" — "+displayGuess(state.last.guess)+(state.last.status==="won"?" (acertou).":" (errou)."):"";
-  turnNotice.hidden=false;turnNotice.textContent=main+last;
-  message(main+last+(state.finished?" O anfitrião pode iniciar o próximo filme.":""));
+  const main=!live?"Reconectando…":state.finished?(state.winner?state.winner.name+" acertou!":"Fim da rodada"):!state.turn?"Aguardando jogador":state.turn===uid?"Sua vez":"Vez de "+turnName;
+  turnNotice.hidden=false;turnNotice.textContent=main;
+  turnNotice.classList.toggle("isMine",live&&!state.finished&&state.turn===uid);
+  turnNotice.classList.toggle("isFinished",state.finished);
+  message("");
 }
 function getName() {
   const name=ui.Name.value.trim();
@@ -227,10 +232,10 @@ ui.Copy.addEventListener("click",async()=>{
 window.addEventListener("online",syncControls);
 window.addEventListener("offline",syncControls);
 const invitation=codeFrom(new URL(location.href).searchParams.get("sala")||"");
-if(validCode(invitation)) ui.Code.value=invitation;
+if(validCode(invitation)) { ui.Code.value=invitation; options.open=true; }
 if(!configured) message("Modo online ainda não configurado. O jogo individual continua disponível.");
 else {
-  message("Crie uma sala ou entre com o código de um amigo.");
+  message("");
   const previous=saved();
   if(previous&&validCode(previous.code)&&(!invitation||invitation===previous.code)) action(async()=>{
     await connect();
