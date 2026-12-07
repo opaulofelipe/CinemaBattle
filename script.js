@@ -622,6 +622,7 @@ const dbReady = initDB();
 window.CinemaBattle = {
   ready: async () => { await dbReady; if (!officialDB.length) throw new Error("O CSV oficial não carregou. Recarregue a página."); },
   normalize: normalizeStr,
+  titleFor: normalized => officialDB.find(m => m._nTitle === normalized)?.title || normalized,
   draw(previous) {
     const choices = officialDB.filter(m => m.synopsis && m._nTitle !== previous);
     const m = pickRandom(choices.length ? choices : officialDB);
