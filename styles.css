@@ -175,14 +175,14 @@ button:focus-visible, input:focus-visible, .csvChip:focus-within {
   .suggestion:hover { background: var(--lime); }
 }
 @media (min-width: 880px) {
-  .app { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); grid-template-areas: "header header" "hints online" "guess online" "footer footer"; align-items: start; gap: 20px; }
+  .app { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); grid-template-areas: "gamesnav gamesnav" "header header" "hints online" "guess online" "footer footer"; align-items: start; gap: 20px; }
   .topbar { grid-area: header; }
   .onlinePanel { grid-area: online; }
   #gameHints { grid-area: hints; }
   #gameGuess { grid-area: guess; }
   .footer { grid-area: footer; }
   .onlineFields { grid-template-columns: minmax(0, 1fr); }
-  .app:has(#gameHints[hidden]) { max-width: 760px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "header" "online" "footer"; }
+  .app:has(#gameHints[hidden]) { max-width: 760px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "gamesnav" "header" "online" "footer"; }
   .app:has(#gameHints[hidden]) .onlineFields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
@@ -205,13 +205,13 @@ button:focus-visible, input:focus-visible, .csvChip:focus-within {
 }
 @media (prefers-reduced-motion: reduce) { .btn, .pulseGood, .pulseBad { transition: none; animation: none; } }
 
-/* Navigation back to the games library */
-.headerActions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; flex: 0 0 auto; }
-.gamesLink { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--sea); border-radius: 10px; background: var(--sea); color: var(--ink); font-size: 14px; font-weight: 750; line-height: 1.4; text-decoration: none; white-space: nowrap; }
-.gamesLink:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
+/* Navigation back to the games library — first row, independent of game header. */
+.gamesNav { display: flex; align-items: center; min-width: 0; }
+.gamesLink { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 48px; padding: 12px 16px; border: 1px solid var(--ink); border-radius: 12px; background: var(--ink); color: var(--paper); font-size: 16px; font-weight: 750; line-height: 1.4; text-decoration: none; white-space: nowrap; box-shadow: var(--shadow); }
+.gamesLink:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .gamesLink svg { flex: none; }
-@media (hover: hover) { .gamesLink:hover { background: var(--lime); border-color: var(--lime); } }
-@media (max-width: 600px) {
-  .headerActions { flex-direction: row; flex-wrap: wrap; width: 100%; }
-  .headerActions > * { flex: 1 1 auto; }
-}
+.gamesLink .navArrow { margin-left: auto; }
+.headerActions { display: flex; flex: 0 0 auto; }
+@media (hover: hover) { .gamesLink:hover { background: #302b44; } }
+@media (min-width: 880px) { .gamesNav { grid-area: gamesnav; } }
+@media (max-width: 600px) { .headerActions { width: 100%; } }
