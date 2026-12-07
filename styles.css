@@ -204,3 +204,14 @@ button:focus-visible, input:focus-visible, .csvChip:focus-within {
   #btnConfirm { order: 2; width: 100%; min-width: 0; flex: 0 0 auto; overflow-wrap: normal; word-break: normal; }
 }
 @media (prefers-reduced-motion: reduce) { .btn, .pulseGood, .pulseBad { transition: none; animation: none; } }
+
+/* Navigation back to the games library */
+.headerActions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; flex: 0 0 auto; }
+.gamesLink { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--sea); border-radius: 10px; background: var(--sea); color: var(--ink); font-size: 14px; font-weight: 750; line-height: 1.4; text-decoration: none; white-space: nowrap; }
+.gamesLink:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
+.gamesLink svg { flex: none; }
+@media (hover: hover) { .gamesLink:hover { background: var(--lime); border-color: var(--lime); } }
+@media (max-width: 600px) {
+  .headerActions { flex-direction: row; flex-wrap: wrap; width: 100%; }
+  .headerActions > * { flex: 1 1 auto; }
+}
