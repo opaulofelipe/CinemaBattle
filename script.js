@@ -184,6 +184,11 @@ posterImg.addEventListener("error", () => {
 
 // ---------- Game state ----------
 let DB = [];
+let officialDB = [];
+let onlineMode = false;
+let onlineLocked = false;
+let onlineSubmit = null;
+let soloDB = null;
 let current = null;
 
 const SYNOPSIS_TRIES = 3;
@@ -379,7 +384,7 @@ function closeSuggestions() {
   activeSuggestionIndex = -1;
 }
 function updateConfirmState() {
-  const ok = !isGameOver && selectedTitle && DB.some(m => normalizeStr(m.title) === normalizeStr(selectedTitle));
+  const ok = !onlineLocked && !isGameOver && selectedTitle && DB.some(m => normalizeStr(m.title) === normalizeStr(selectedTitle));
   btnConfirm.disabled = !ok;
 }
 
@@ -459,7 +464,7 @@ function resetInput() {
 }
 
 function startNewGame() {
-  if (!DB.length) return;
+  if (onlineMode || !DB.length) return;
 
   current = pickRandom(DB);
 
@@ -523,7 +528,9 @@ function revealNextOnWrong() {
 }
 
 function confirmGuess() {
-  if (isGameOver || !current) return;
+  if (isGameOver || onlineLocked || !current) return;
+
+  if (onlineMode) { if (selectedTitle && onlineSubmit) onlineSubmit(selectedTitle); return; }
 
   const normalizedSelection = normalizeStr(selectedTitle || "");
   const exists = DB.some(m => normalizeStr(m.title) === normalizedSelection);
@@ -574,6 +581,7 @@ async function initDB() {
     const csvText = await fetchCSV(CSV_URL);
     DB = buildDBFromCSV(csvText);
     if (!DB.length) throw new Error("CSV carregado, mas não encontrei filmes válidos.");
+    officialDB = DB;
     dbInfo.textContent = `Banco: ${DB.length} filme(s) carregado(s) de ${CSV_URL}.`;
     startNewGame();
     return;
@@ -592,11 +600,14 @@ async function loadCSVFromFile(file) {
   return db;
 }
 csvInput.addEventListener("change", async () => {
+  if (onlineMode) return;
   const file = csvInput.files?.[0];
   if (!file) return;
 
   try {
-    DB = await loadCSVFromFile(file);
+    const loaded = await loadCSVFromFile(file);
+    if (onlineMode) return;
+    DB = loaded;
     dbInfo.textContent = `Banco: ${DB.length} filme(s) carregado(s) do CSV manual.`;
     startNewGame();
   } catch (err) {
@@ -606,5 +617,61 @@ csvInput.addEventListener("change", async () => {
   }
 });
 
-// ---------- Init ----------
-initDB();
+// ---------- Online bridge: reuses the original game UI ----------
+const dbReady = initDB();
+window.CinemaBattle = {
+  ready: async () => { await dbReady; if (!officialDB.length) throw new Error("O CSV oficial não carregou. Recarregue a página."); },
+  normalize: normalizeStr,
+  draw(previous) {
+    const choices = officialDB.filter(m => m.synopsis && m._nTitle !== previous);
+    const m = pickRandom(choices.length ? choices : officialDB);
+    if (!m) throw new Error("Banco de filmes indisponível.");
+    const keywords = [...new Set(m.keywords)].slice();
+    for (let i = keywords.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [keywords[i], keywords[j]] = [keywords[j], keywords[i]];
+    }
+    return { ...m, keywords };
+  },
+  enter(submit) {
+    if (!onlineMode) soloDB = DB;
+    onlineMode = true; onlineSubmit = submit; DB = officialDB;
+    btnNew.hidden = true; csvInput.closest(".csvChip").hidden = true;
+    this.lock(true); closeModal();
+    this.lobby();
+  },
+  lobby() {
+    document.getElementById("gameHints").hidden = true;
+    document.getElementById("gameGuess").hidden = true;
+  },
+  lock(locked) {
+    onlineLocked = locked; guessInput.disabled = locked || isGameOver;
+    updateConfirmState();
+  },
+  render(film, errors, status, announce) {
+    document.getElementById("gameHints").hidden = false;
+    document.getElementById("gameGuess").hidden = false;
+    current = film;
+    triesLeft = Math.max(0, SYNOPSIS_TRIES - errors);
+    yearRevealed = errors >= 3;
+    directorRevealed = errors >= 4;
+    revealedKeywords = film.keywords.slice(0, 1 + Math.min(errors, 3));
+    isGameOver = status !== "playing";
+    hidePoster(); closeModal(); resetInput(); renderHints();
+    if (isGameOver) {
+      statusLine.textContent = status === "won" ? "✅ Você acertou: " + film.title : "❌ O filme era: " + film.title;
+      showPoster();
+      if (announce && status === "won") { burstConfetti(); openModal("🎉 Parabéns!", "Você acertou e ganhou " + (5 - errors) + " ponto(s)!"); }
+      if (announce && status === "lost") openModal("Fim da rodada", "O filme era: " + film.title);
+    } else if (announce && errors) setStatusPulse("bad");
+    this.lock(onlineLocked);
+  },
+  exit() {
+    onlineMode = false; onlineSubmit = null; DB = soloDB || officialDB || DB;
+    soloDB = null; onlineLocked = false;
+    btnNew.hidden = false; csvInput.closest(".csvChip").hidden = false;
+    document.getElementById("gameHints").hidden = false;
+    document.getElementById("gameGuess").hidden = false;
+    guessInput.disabled = false; closeModal(); startNewGame();
+  }
+};

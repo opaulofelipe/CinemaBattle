@@ -1,7 +1,7 @@
 /* sw.js - Service Worker (GitHub Pages friendly) */
 "use strict";
 
-const VERSION = "v1.0.2";
+const VERSION = "cinemabattle-online-v1";
 const STATIC_CACHE = `static-${VERSION}`;
 const RUNTIME_CACHE = `runtime-${VERSION}`;
 
@@ -9,7 +9,10 @@ const STATIC_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
-  "./script.js",
+  "./script.js?v=online1",
+  "./online.js?v=online1",
+  "./firebase-config.js",
+  "./styles.css?v=online1",
   "./manifest.json",
   "./icon.png",
   "./filmes.csv"
@@ -28,7 +31,7 @@ self.addEventListener("activate", (event) => {
     const keys = await caches.keys();
     await Promise.all(
       keys
-        .filter((k) => k !== STATIC_CACHE && k !== RUNTIME_CACHE)
+        .filter((k) => (k.startsWith("static-cinemabattle-") || k.startsWith("runtime-cinemabattle-")) && k !== STATIC_CACHE && k !== RUNTIME_CACHE)
         .map((k) => caches.delete(k))
     );
     await self.clients.claim();
@@ -66,6 +69,11 @@ async function cacheFirst(request) {
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   const url = new URL(req.url);
+  if (url.origin === self.location.origin && !url.href.startsWith(self.registration.scope)) return;
+
+  if (req.method !== "GET") return;
+  // Firebase e demais serviços externos devem acessar a rede sem cache do app.
+  if (url.origin !== self.location.origin && url.hostname !== "image.tmdb.org") return;
 
   // App Shell para navegação (SPA-like): sempre devolve index do cache
   if (req.mode === "navigate") {
@@ -91,6 +99,11 @@ self.addEventListener("fetch", (event) => {
   // Mesma origem: assets (stale-while-revalidate)
   if (url.origin === self.location.origin) {
     event.respondWith((async () => {
+      // JavaScript, CSS e configuração sempre tentam a rede antes do cache.
+      if (/\.(js|css)$/.test(url.pathname)) {
+        try { const res = await fetch(req, {cache:"no-store"}); if(res.ok){ const c=await caches.open(STATIC_CACHE); await c.put(req,res.clone()); } return res; }
+        catch { return (await caches.match(req)) || Response.error(); }
+      }
       // arquivos “core” preferem static cache
       const staticCache = await caches.open(STATIC_CACHE);
       const hit = await staticCache.match(req);

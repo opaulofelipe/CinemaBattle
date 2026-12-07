@@ -361,3 +361,16 @@ body{
   display: none !important;
 }
 
+
+/* Multiplayer: same visual language as the original game. */
+[hidden]{display:none!important}
+.onlineFields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.onlineFields label{display:grid;gap:6px;color:var(--muted);font-size:13px;min-width:0}
+.onlineActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.onlineMuted{color:var(--muted);font-size:13px;line-height:1.4;margin:8px 0}
+.onlinePlayers{display:grid;gap:7px;margin:12px 0}
+.onlinePlayer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:9px 10px;border:1px solid var(--stroke);border-radius:10px;background:var(--glass2);font-size:13px}
+.onlinePlayer span{overflow-wrap:anywhere}
+.onlinePlayer small{color:var(--muted);text-align:right}
+#onlineNext{width:100%}
+@media(max-width:480px){.onlineFields{grid-template-columns:1fr}.onlineActions .btn{flex:1}.onlineActions strong{width:100%}}

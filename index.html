@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="apple-touch-icon" href="./icon.png" />
 
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=online1" />
 </head>
 
 <body>
@@ -37,7 +37,28 @@
       </label>
     </header>
 
-    <section class="card">
+    <section class="card onlinePanel" aria-label="Multiplayer online">
+      <div class="cardHeader"><h2 class="cardTitle">CinemaBattle Online</h2><span id="onlineConnection" class="onlineMuted" aria-live="polite">Modo individual</span></div>
+      <div id="onlineSetup">
+        <div class="onlineFields">
+          <label>Seu nome<input id="onlineName" class="input" maxlength="24" placeholder="Apelido" autocomplete="nickname"></label>
+          <label>Código da sala<input id="onlineCode" class="input" maxlength="8" placeholder="Ex.: X7K9W2AB" autocapitalize="characters" autocomplete="off"></label>
+        </div>
+        <div class="onlineActions">
+          <button id="onlineCreate" class="btn btnPrimary" disabled>Criar sala</button>
+          <button id="onlineJoin" class="btn" disabled>Entrar na sala</button>
+        </div>
+      </div>
+      <div id="onlineRoom" hidden>
+        <div class="onlineActions"><strong id="onlineRoomCode"></strong><button id="onlineCopy" class="btn btnGhost">Copiar convite</button><button id="onlineLeave" class="btn btnGhost">Sair</button></div>
+        <p id="onlineRound" class="onlineMuted"></p>
+        <div id="onlinePlayers" class="onlinePlayers"></div>
+        <button id="onlineNext" class="btn btnPrimary" hidden>Iniciar partida</button>
+      </div>
+      <p id="onlineMessage" class="onlineMuted" role="status">Carregando configuração online…</p>
+    </section>
+
+    <section class="card" id="gameHints">
       <div class="cardHeader">
         <h2 class="cardTitle">Dicas</h2>
         <button id="btnNew" class="btn btnGhost" type="button">🎲 Sortear outro filme</button>
@@ -79,7 +100,7 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" id="gameGuess">
       <div class="cardHeader">
         <h2 class="cardTitle">Seu chute</h2>
       </div>
@@ -124,6 +145,7 @@
     </div>
   </div>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=online1"></script>
+  <script type="module" src="online.js?v=online1"></script>
 </body>
 </html>

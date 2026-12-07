@@ -1,0 +1,66 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /cinemaRooms/{code} {
+      function signed() { return request.auth != null; }
+      function me() { return request.auth.uid; }
+      function old() { return resource.data; }
+      function next() { return request.resource.data; }
+      function only(fields) { return next().diff(old()).affectedKeys().hasOnly(fields); }
+      function ownPlayerOnly() { return next().players.diff(old().players).affectedKeys().hasOnly([me()]); }
+      function validName(p) { return p.name is string && p.name.size() > 0 && p.name.size() <= 24; }
+      function validPlayer(p) {
+        return p.keys().hasAll(['name','round','errors','score','status','guess'])
+          && p.keys().hasOnly(['name','round','errors','score','status','guess'])
+          && validName(p) && p.round is int && p.round >= 0
+          && p.errors is int && p.errors >= 0 && p.errors <= 5
+          && p.score is int && p.score >= 0 && p.guess is string && p.guess.size() <= 500
+          && p.status in ['ready','playing','won','lost'];
+      }
+      function fresh(p) {
+        return validPlayer(p) && p.round == 0 && p.errors == 0 && p.score == 0 && p.status == 'ready' && p.guess == '';
+      }
+      function validFilm(f) {
+        return f is map && f.keys().hasAll(['title','year','director','synopsis','genres','poster_path','keywords','_nTitle'])
+          && f.keys().hasOnly(['title','year','director','synopsis','genres','poster_path','keywords','_nTitle'])
+          && f.title is string && f.title.size() > 0 && f._nTitle is string && f._nTitle.size() > 0
+          && f.year is string && f.director is string && f.synopsis is string
+          && f.genres is list && f.poster_path is string && f.keywords is list;
+      }
+      function hostAdvance() {
+        return old().host == me() && only(['round','film'])
+          && old().players.size() >= 2 && next().round == old().round + 1
+          && validFilm(next().film);
+      }
+      function joinRoom() {
+        return old().round == 0 && !(me() in old().players) && me() in next().players
+          && next().players.size() == old().players.size() + 1 && next().players.size() <= 6
+          && fresh(next().players[me()]);
+      }
+      function leaveRoom() {
+        return old().host != me() && me() in old().players && !(me() in next().players)
+          && next().players.size() == old().players.size() - 1;
+      }
+      function previousErrors(p) { return p.round == old().round ? p.errors : 0; }
+      function validGuess(p, q) {
+        let errors = previousErrors(p);
+        return old().round > 0 && (p.round < old().round || p.status == 'playing')
+          && validPlayer(q) && q.round == old().round && q.name == p.name && q.guess.size() > 0
+          && ((q.guess == old().film._nTitle && q.status == 'won' && q.errors == errors && q.score == p.score + 5 - errors)
+          || (q.guess != old().film._nTitle && q.errors == errors + 1 && q.score == p.score
+              && q.status == (q.errors == 5 ? 'lost' : 'playing')));
+      }
+      allow get: if signed();
+      allow list: if false;
+      allow create: if signed() && code.matches('^[A-HJ-NP-Z2-9]{8}$')
+        && next().keys().hasAll(['host','round','film','players'])
+        && next().keys().hasOnly(['host','round','film','players'])
+        && next().host == me() && next().round == 0 && next().film == null
+        && next().players.keys().hasOnly([me()]) && next().players.size() == 1 && fresh(next().players[me()]);
+      allow update: if signed() && (hostAdvance()
+        || (only(['players']) && ownPlayerOnly() && (joinRoom() || leaveRoom()
+          || (me() in old().players && me() in next().players && validGuess(old().players[me()],next().players[me()])))));
+      allow delete: if signed() && old().host == me();
+    }
+  }
+}
