@@ -215,3 +215,78 @@ button:focus-visible, input:focus-visible, .csvChip:focus-within {
 @media (hover: hover) { .gamesLink:hover { background: #302b44; } }
 @media (min-width: 880px) { .gamesNav { grid-area: gamesnav; } }
 @media (max-width: 600px) { .headerActions { width: 100%; } }
+
+/* Studio 6 — compact, play-first interface. */
+:root { --sand: #F5F2E9; --paper: #FFFFFF; --hairline: #E4E1DB; --radius: 15px; --shadow: none; }
+.app { max-width: 1024px; gap: 12px; }
+.gamesLink { min-height: 44px; font-size: 14px; padding: 9px 13px; border-radius: 10px; }
+.gamesLink svg { width: 19px; height: 19px; }
+.topbar { padding: 4px 2px 8px; background: transparent; color: var(--ink); border-radius: 0; align-items: center; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brandIcon { width: 27px; height: 27px; color: var(--ink); }
+.title { font-size: clamp(24px, 3.4vw, 32px); font-weight: 800; letter-spacing: -.045em; }
+.card { padding: clamp(15px, 2.5vw, 23px); }
+.cardHeader { margin-bottom: 13px; }
+.cardTitle { font-size: 19px; }
+#btnNew { min-height: 40px; border: 0; background: #F0EEF4; font-size: 13px; padding: 8px 11px; }
+.hints { gap: 0; }
+.hintRow { padding: 11px 0; gap: 8px; border-color: var(--hairline); }
+.hintRowSynopsis { padding: 0 0 14px; border: 0; }
+.hintRowSynopsis .hintLabel { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; margin-bottom: 6px; }
+.synopsisBox { background: transparent; border-radius: 0; padding: 0; font-size: clamp(17px, 1.85vw, 20px); font-weight: 500; line-height: 1.58; }
+.hintLabel { font-size: 12px; padding-top: 3px; }
+.chips { gap: 5px; }
+.chip { padding: 5px 8px; font-size: 12px; border-radius: 6px; font-weight: 650; }
+#genresChips .chip { background: #E4EEEB; }
+#keywordsChips .chip { background: #E7EFC5; }
+#yearChip .chip, #directorChip .chip { background: #F0EEF4; }
+#yearChip:empty::after, #directorChip:empty::after { content: "Bloqueado"; font-size: 12px; font-style: normal; padding: 3px 0; opacity: .8; }
+.roundProgress { display: flex; align-items: center; flex-wrap: wrap; gap: 9px 12px; padding-top: 13px; border-top: 1px solid var(--hairline); }
+.attemptMeter { display: flex; gap: 5px; align-items: center; }
+.attemptMeter i { width: 13px; height: 13px; border: 1px solid #413C58; border-radius: 50%; background: var(--ink); }
+.attemptMeter i.used { background: transparent; border-color: #B8B3C1; }
+#statusLine { margin: 0; padding: 0; background: transparent; color: var(--ink); font-size: 13px; font-weight: 650; border-radius: 0; }
+#gameGuess .cardHeader { margin-bottom: 11px; }
+.guessArea .help { margin: 0; font-size: 12px; }
+.input { border-color: #C9C5D0; }
+.btn { border-radius: 9px; }
+.onlinePanel { border-top: 1px solid var(--hairline); }
+.onlinePanel .cardHeader { margin-bottom: 11px; }
+#onlineOptions summary, #roomTools summary { display: flex; align-items: center; gap: 9px; min-height: 32px; cursor: pointer; font-size: 14px; font-weight: 750; list-style: none; }
+#onlineOptions summary::-webkit-details-marker, #roomTools summary::-webkit-details-marker { display: none; }
+.onlineChevron { margin-left: auto; font-size: 20px; line-height: 1; }
+details[open] > summary .onlineChevron { transform: rotate(180deg); }
+#onlineSetup { padding-top: 13px; }
+.onlineFields label { gap: 5px; }
+.onlineActions { margin: 9px 0 0; }
+#roomTools { background: #F5F3F0; border-radius: 8px; padding: 5px 10px; }
+#onlineRoomCode { flex: 0 1 auto; padding: 0; border: 0; background: transparent; text-align: left; font-size: 13px; letter-spacing: .025em; }
+#onlineRound { margin: 12px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+#onlineConnection { background: #E4EEEB; font-size: 11px; }
+.onlinePlayers { gap: 5px; margin: 0 0 11px; }
+.onlinePlayer, .onlinePlayer:first-child { padding: 8px 10px; gap: 3px 8px; border: 1px solid var(--hairline); background: transparent; border-radius: 8px; }
+.onlinePlayer.isTurn { background: #E7EFC5; border-color: #A1AB8D; }
+.onlinePlayer .playerGuess { grid-column: 1 / -1; text-align: left; color: var(--muted); font-weight: 500; overflow-wrap: anywhere; }
+.onlinePlayer .playerScore { font-size: 13px; font-weight: 750; }
+#onlineNext:disabled { opacity: .75; }
+#onlineMessage { margin: 9px 0 0; border: 0; padding: 0; font-size: 12px; }
+#onlineMessage:empty { display: none; }
+#onlineTurnNotice { background: #F0EEF4; color: var(--ink); padding: 10px 12px; margin: 0 0 12px; border-radius: 8px; font-size: 14px; font-weight: 750; }
+#onlineTurnNotice.isMine { background: var(--ink); color: var(--paper); }
+#onlineTurnNotice.isFinished { background: #E4EEEB; color: var(--ink); }
+.footer { padding: 4px 0; text-align: left; }
+#gameSettings summary { cursor: pointer; font-size: 12px; font-weight: 650; }
+.settingsContent { display: grid; gap: 8px; margin: 10px 0; }
+.settingsContent p { margin: 0; }
+.settingsContent .csvChip { justify-self: start; color: var(--ink); border-color: var(--line); min-height: 44px; }
+.posterWrap { margin-top: 12px; padding: 14px; background: #F5F3F0; }
+.posterTitle { display: none; }
+@media (max-width: 600px) {
+  .app { gap: 10px; padding-left: 12px; padding-right: 12px; }
+  .topbar { padding: 4px 2px 5px; }
+  .hintRow:not(.hintRowSynopsis) { grid-template-columns: minmax(82px, 97px) minmax(0, 1fr); align-items: start; gap: 8px; padding: 10px 0; }
+  .hintRowSynopsis { padding: 0 0 13px; }
+  .hintLabel { padding-top: 4px; }
+  .guessArea .help { margin-top: 8px; }
+  #btnConfirm { min-height: 48px; }
+}
