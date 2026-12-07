@@ -15,6 +15,28 @@ function validCode(code) { return /^[A-HJ-NP-Z2-9]{8}$/.test(code); }
 function randomCode() { return Array.from(crypto.getRandomValues(new Uint8Array(8)), n=>ALPHABET[n%ALPHABET.length]).join(""); }
 function player(name) { return {name,round:0,errors:0,score:0,status:"ready",guess:""}; }
 function progress(p, round) { return p.round===round ? p : {...p,round,errors:0,status:"playing",guess:""}; }
+// Shared turn state is derived from fields already authorized by Firestore.
+function roundState(r) {
+  const ids=Object.keys(r.players).sort((a,b)=>a===r.host?-1:b===r.host?1:a.localeCompare(b));
+  const offset=(Math.max(1,r.round)-1)%Math.max(1,ids.length);
+  const order=ids.slice(offset).concat(ids.slice(0,offset));
+  const entries=order.map(id=>({id,...progress(r.players[id],r.round)}));
+  const errors=entries.reduce((n,p)=>n+p.errors,0);
+  const winner=entries.find(p=>p.status==="won");
+  const total=errors+entries.filter(p=>p.status==="won").length;
+  const finished=Boolean(winner)||errors>=5;
+  const turn=r.round&&!finished&&order.length>=2?order[total%order.length]:null;
+  const previous=winner || (total?entries[(total-1)%entries.length]:null);
+  const last=previous?.guess?previous:null;
+  const revision=JSON.stringify([r.round,order,entries.map(p=>[p.id,p.errors,p.status,p.guess])]);
+  return {order,entries,errors,winner,total,finished,turn,last,revision};
+}
+const turnNotice=document.createElement("div");
+turnNotice.className="statusLine";turnNotice.id="onlineTurnNotice";
+turnNotice.setAttribute("role","status");turnNotice.setAttribute("aria-live","polite");
+turnNotice.style.margin="0 0 12px";turnNotice.hidden=true;
+$("gameGuess").querySelector(".guessArea").before(turnNotice);
+const displayGuess=g=>game.titleFor?.(g)||g;
 function ref(code=roomCode) { return api.doc(db,"cinemaRooms",code); }
 function showError(error) {
   console.error(error);
@@ -49,8 +71,9 @@ function syncControls() {
   ui.Leave.disabled=busy;
   ui.Copy.disabled=!roomCode;
   ui.Next.hidden=!(room && room.host===uid);
-  ui.Next.disabled=busy||!live||!room||Object.keys(room.players).length<2;
-  if(roomCode) game.lock(busy||!live||!navigator.onLine||!room||room.round===0);
+  const state=room&&room.round?roundState(room):null;
+  ui.Next.disabled=busy||!live||!room||Object.keys(room.players).length<2||Boolean(state&&!state.finished);
+  if(roomCode) game.lock(busy||!live||!navigator.onLine||!state||state.finished||state.turn!==uid);
   ui.Connection.textContent=roomCode ? (live&&navigator.onLine?"Conectado":"Reconectando…") : "Modo individual";
 }
 async function action(fn) {
@@ -63,7 +86,7 @@ function clearRoom(text) {
   if(unsubscribe) unsubscribe();
   unsubscribe=null; roomCode=""; room=null; live=false; lastView="";
   store(""); ui.Setup.hidden=false; ui.Room.hidden=true;
-  game.exit(); message(text||"Modo individual disponível."); syncControls();
+  turnNotice.hidden=true; turnNotice.textContent=""; game.exit(); message(text||"Modo individual disponível."); syncControls();
 }
 function attach(code) {
   if(unsubscribe) unsubscribe();
@@ -81,26 +104,39 @@ function attach(code) {
   },err=>{live=false;syncControls();showError(err)});
 }
 function renderRoom() {
-  const r=room, mine=progress(r.players[uid],r.round);
-  const players=Object.entries(r.players).sort((a,b)=>b[1].score-a[1].score || a[1].name.localeCompare(b[1].name));
-  ui.Round.textContent=r.round ? "Rodada "+r.round+" · "+players.filter(([,p])=>["won","lost"].includes(progress(p,r.round).status)).length+"/"+players.length+" concluíram" : "Lobby · "+players.length+"/6 jogadores";
+  const r=room, state=roundState(r);
+  const players=state.order.map(id=>[id,r.players[id]]);
+  ui.Round.textContent=r.round ? "Rodada "+r.round+" · "+Math.min(state.errors,5)+"/5 erros coletivos" : "Lobby · "+players.length+"/6 jogadores";
   ui.Players.replaceChildren();
   for(const [id,p] of players) {
     const row=document.createElement("div");row.className="onlinePlayer";
+    if(r.round&&id===state.turn) { row.style.outline="2px solid var(--ink)";row.style.background="var(--lime)"; }
     const name=document.createElement("span");name.textContent=p.name+(id===uid?" (você)":"")+(id===r.host?" · anfitrião":"");
     const info=document.createElement("small");
-    const state=r.round ? progress(p,r.round).status : "ready";
-    info.textContent=({ready:"Pronto",playing:"Jogando",won:"Acertou",lost:"Terminou"}[state]||"")+" · "+p.score+" pts";
-    row.append(name,info);ui.Players.append(row);
+    const current=progress(p,r.round);
+    const label=!r.round?"Pronto":state.winner?.id===id?"Acertou":state.finished?"Rodada encerrada":state.turn===id?"Sua vez":"Aguardando";
+    info.textContent=label+" · "+p.score+" pts";
+    row.append(name,info);
+    if(r.round&&current.guess) {
+      const detail=document.createElement("small");
+      detail.style.gridColumn="1 / -1";detail.style.textAlign="left";
+      detail.textContent="Último chute: "+displayGuess(current.guess)+(current.status==="won"?" ✓":" ✗")+" · "+current.errors+" erro(s)";
+      row.append(detail);
+    }
+    ui.Players.append(row);
   }
   ui.Next.textContent=r.round?"Próximo filme":"Iniciar partida";
-  if(!r.round) { game.lobby(); message("Compartilhe o convite. O anfitrião inicia com 2 a 6 jogadores.");return; }
-  const key=[r.round,mine.errors,mine.status].join(":");
+  if(!r.round) { turnNotice.hidden=true; game.lobby(); message("Compartilhe o convite. O anfitrião inicia com 2 a 6 jogadores.");return; }
+  const status=state.finished?(state.winner?.id===uid?"won":"lost"):"playing";
+  const key=[r.round,state.total,status].join(":");
   if(key!==lastView) {
-    const announce=lastView.startsWith(r.round+":");
-    lastView=key;game.render(r.film,mine.errors,mine.status,announce);
+    lastView=key;game.render(r.film,state.errors,status,false);
   }
-  message(!live?"Aguardando conexão com o servidor…":mine.status==="playing"?"Você tem cinco chances. Quanto menos erros, mais pontos.": "Rodada concluída. Aguarde o anfitrião.");
+  const turnName=state.turn?r.players[state.turn].name:"";
+  const main=!live?"Aguardando conexão com o servidor…":state.finished?(state.winner?state.winner.name+" acertou! O filme era "+r.film.title+".":"As cinco tentativas acabaram. O filme era "+r.film.title+"."):!state.turn?"Aguardando outro jogador; a partida precisa de pelo menos dois.":state.turn===uid?"Sua vez! Escolha um filme e confirme seu chute.":"Vez de "+turnName+". Aguarde seu turno.";
+  const last=state.last?" Último chute: "+state.last.name+" — "+displayGuess(state.last.guess)+(state.last.status==="won"?" (acertou).":" (errou)."):"";
+  turnNotice.hidden=false;turnNotice.textContent=main+last;
+  message(main+last+(state.finished?" O anfitrião pode iniciar o próximo filme.":""));
 }
 function getName() {
   const name=ui.Name.value.trim();
@@ -137,13 +173,13 @@ ui.Join.addEventListener("click",()=>action(async()=>{
 ui.Next.addEventListener("click",()=>action(async()=>{
   if(!room||room.host!==uid||!live) return;
   const expected=room.round;
-  if(expected && Object.values(room.players).some(p=>progress(p,expected).status==="playing") && !confirm("Ainda há jogadores tentando adivinhar. Encerrar a rodada sem pontuar para quem não terminou?")) return;
+  if(expected && !roundState(room).finished) return;
   const movie=game.draw(room.film?._nTitle);
   await api.runTransaction(db,async tx=>{
     const target=ref(),snap=await tx.get(target);
     if(!snap.exists()) throw Error("Sala encerrada.");
     const r=snap.data();
-    if(r.host!==uid||r.round!==expected||Object.keys(r.players).length<2) throw Error("A sala mudou. Tente novamente.");
+    if(r.host!==uid||r.round!==expected||Object.keys(r.players).length<2||(expected&&!roundState(r).finished)) throw Error("A sala mudou. Tente novamente.");
     tx.update(target,{round:expected+1,film:movie});
   });
 }));
@@ -151,14 +187,16 @@ function submitGuess(title) {
   return action(async()=>{
     if(!live||!room||!room.round) return;
     const expected=room.round, guess=game.normalize(title);
-    const old=progress(room.players[uid],expected);
+    const old=roundState(room);
+    if(old.finished||old.turn!==uid) throw Error("Aguarde sua vez.");
     await api.runTransaction(db,async tx=>{
       const target=ref(),snap=await tx.get(target);
       if(!snap.exists()) throw Error("Sala encerrada.");
       const r=snap.data();
       if(r.round!==expected||!r.players[uid]) throw Error("A rodada mudou.");
       const p=progress(r.players[uid],expected);
-      if(p.status!=="playing"||p.errors!==old.errors) throw Error("Chute já processado ou rodada encerrada.");
+      const current=roundState(r);
+      if(current.revision!==old.revision||current.finished||current.turn!==uid||p.status!=="playing") throw Error("A vez mudou. Aguarde a atualização da sala.");
       const correct=guess===r.film._nTitle;
       const errors=p.errors+(correct?0:1);
       const updated={...p,guess,errors,status:correct?"won":errors>=5?"lost":"playing",score:p.score+(correct?5-p.errors:0)};
