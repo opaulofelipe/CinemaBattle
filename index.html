@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="apple-touch-icon" href="./icon.png" />
 
-  <link rel="stylesheet" href="styles.css?v=studio5" />
+  <link rel="stylesheet" href="styles.css?v=studio6" />
 </head>
 
 <body>
@@ -31,36 +31,31 @@
     </nav>
     <header class="topbar">
       <div class="brand">
-        <div class="brandEyebrow"><svg class="brandIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M3 7 19 3l2 4M7 6l3 5M13 4.5l3 5M3 12h18"/></svg><span>CinemaBattle</span></div>
-        <h1 class="title">Adivinhe o Filme</h1>
-        <p class="subtitle">
-          Comece com a <b>sinopse, os gêneros e uma palavra-chave</b>. Cada erro libera uma nova pista: palavras-chave, ano e diretor até a última chance.
-        </p>
-      </div>
-
-      <div class="headerActions">
-      <!-- opcional: debug -->
-      <label class="csvChip" title="Carregar CSV manualmente (opcional)">
-        <input id="csvInput" type="file" accept=".csv,text/csv" />
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg><span>Carregar CSV</span>
-      </label>
+        <svg class="brandIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M3 7 19 3l2 4M7 6l3 5M13 4.5l3 5M3 12h18"/></svg>
+        <h1 class="title">CinemaBattle</h1>
       </div>
     </header>
 
     <section class="card onlinePanel" aria-label="Multiplayer online">
-      <div class="cardHeader"><h2 class="cardTitle">Multiplayer</h2><span id="onlineConnection" class="onlineMuted" aria-live="polite">Modo individual</span></div>
+      <div class="cardHeader onlineHeading" hidden><h2 class="cardTitle">Sala online</h2><span id="onlineConnection" class="onlineMuted" aria-live="polite">Modo individual</span></div>
+      <details id="onlineOptions">
+        <summary><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v2"/></svg><span>Jogar online</span><span class="onlineChevron" aria-hidden="true">⌄</span></summary>
       <div id="onlineSetup">
         <div class="onlineFields">
           <label>Seu nome<input id="onlineName" class="input" maxlength="24" placeholder="Apelido" autocomplete="nickname"></label>
-          <label>Código da sala<input id="onlineCode" class="input" maxlength="8" placeholder="Ex.: X7K9W2AB" autocapitalize="characters" autocomplete="off"></label>
+          <label>Código da sala<input id="onlineCode" class="input" maxlength="8" placeholder="8 caracteres" autocapitalize="characters" autocomplete="off"></label>
         </div>
         <div class="onlineActions">
           <button id="onlineCreate" class="btn btnPrimary" disabled>Criar sala</button>
-          <button id="onlineJoin" class="btn" disabled>Entrar na sala</button>
+          <button id="onlineJoin" class="btn" disabled>Entrar</button>
         </div>
       </div>
+      </details>
       <div id="onlineRoom" hidden>
-        <div class="onlineActions"><strong id="onlineRoomCode"></strong><button id="onlineCopy" class="btn btnGhost">Copiar convite</button><button id="onlineLeave" class="btn btnGhost">Sair</button></div>
+        <details id="roomTools" open>
+          <summary><strong id="onlineRoomCode"></strong><span class="onlineChevron" aria-hidden="true">⌄</span></summary>
+          <div class="onlineActions"><button id="onlineCopy" class="btn btnGhost">Copiar convite</button><button id="onlineLeave" class="btn btnGhost">Sair</button></div>
+        </details>
         <p id="onlineRound" class="onlineMuted"></p>
         <div id="onlinePlayers" class="onlinePlayers"></div>
         <button id="onlineNext" class="btn btnPrimary" hidden>Iniciar partida</button>
@@ -71,21 +66,21 @@
     <section class="card" id="gameHints">
       <div class="cardHeader">
         <h2 class="cardTitle">Dicas</h2>
-        <button id="btnNew" class="btn btnGhost" type="button">🎲 Sortear outro filme</button>
+        <button id="btnNew" class="btn btnGhost" type="button">↻ Novo filme</button>
       </div>
 
       <div class="hints">
-        <div class="hintRow">
-          <div class="hintLabel">Gêneros</div>
-          <div id="genresChips" class="chips" aria-live="polite"></div>
-        </div>
-
         <div class="hintRow hintRowSynopsis">
           <div class="hintLabel">Sinopse</div>
           <div id="synopsisBox" class="synopsisBox" aria-live="polite"></div>
         </div>
 
-        <!-- NOVO: Keywords -->
+        <div class="hintRow">
+          <div class="hintLabel">Gêneros</div>
+          <div id="genresChips" class="chips" aria-live="polite"></div>
+        </div>
+
+        <!-- Keywords -->
         <div class="hintRow">
           <div class="hintLabel">Palavras-chave</div>
           <div id="keywordsChips" class="chips" aria-live="polite"></div>
@@ -101,7 +96,10 @@
           <div id="directorChip" class="chips" aria-live="polite"></div>
         </div>
 
-        <div id="statusLine" class="statusLine" aria-live="polite"></div>
+        <div class="roundProgress">
+          <div id="attemptMeter" class="attemptMeter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <div id="statusLine" class="statusLine" aria-live="polite"></div>
+        </div>
 
         <div id="posterWrap" class="posterWrap" hidden>
           <div class="posterTitle">Pôster do filme</div>
@@ -122,26 +120,33 @@
             class="input"
             type="text"
             aria-label="Buscar título do filme"
-            placeholder="Busque pelo título do filme…"
+            placeholder="Digite o título do filme"
             autocomplete="off"
             spellcheck="false"
             aria-autocomplete="list"
             aria-controls="suggestions"
           />
-          <button id="btnConfirm" class="btn btnPrimary" type="button" disabled>Confirmar chute</button>
+          <button id="btnConfirm" class="btn btnPrimary" type="button" disabled>Confirmar</button>
 
           <div id="suggestions" class="suggestions" role="listbox" aria-label="Sugestões de filmes"></div>
         </div>
 
-        <div class="help">
-          <span class="dot"></span>
-          <span>O chute só pode ser confirmado se você <b>selecionar</b> um filme sugerido.</span>
-        </div>
+        <p class="help">Selecione um filme da lista.</p>
       </div>
     </section>
 
     <footer class="footer">
-      <span id="dbInfo">Carregando banco…</span>
+      <details id="gameSettings">
+        <summary>Configurações</summary>
+        <div class="settingsContent">
+      <label class="csvChip" title="Carregar CSV manualmente (opcional)">
+        <input id="csvInput" type="file" accept=".csv,text/csv" />
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg><span>Carregar CSV</span>
+      </label>
+          <span id="dbInfo">Carregando banco…</span>
+          <p>A cada erro, uma nova pista. Você tem cinco tentativas.</p>
+        </div>
+      </details>
     </footer>
   </main>
 
@@ -156,7 +161,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=online2"></script>
-  <script type="module" src="online.js?v=online2"></script>
+  <script src="script.js?v=studio6"></script>
+  <script type="module" src="online.js?v=studio6"></script>
 </body>
 </html>
